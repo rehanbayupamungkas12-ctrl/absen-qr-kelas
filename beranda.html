@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Beranda | Absen Sekolah</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+  <script src="firebase-config.js"></script>
+</head>
+<body>
+  <div class="beranda-container" id="berandaPage">
+    <!-- Kotak Profil Utama (Navy) -->
+    <div class="kotak-utama">
+      <div class="profile-row">
+        <div class="foto-profil">
+          <i class="fas fa-user-circle"></i>
+        </div>
+        <div class="info-profile" id="profileInfo">
+          <h3 id="userNama">Memuat...</h3>
+          <p id="userDetail">Usia • Kelas</p>
+        </div>
+      </div>
+      <div class="nama-sekolah" id="namaSekolah">SMP NEGERI 186</div>
+    </div>
+
+    <!-- Video Looping (tanpa kontrol) -->
+    <video class="video-loop" id="bgVideo" autoplay loop muted playsinline>
+      <source src="https://f.top4top.io/m_3643uvplf1.mp4" type="video/mp4">
+    </video>
+
+    <!-- Kotak Username + Role -->
+    <div class="kotak-role">
+      <div class="role-item">
+        <div class="label"><i class="fas fa-user"></i> Username</div>
+        <div class="value" id="usernameValue">-</div>
+      </div>
+      <div class="role-item">
+        <div class="label"><i class="fas fa-tag"></i> Role</div>
+        <div class="value" id="roleValue">-</div>
+      </div>
+    </div>
+
+    <!-- Tombol Navigasi -->
+    <div class="tombol-group">
+      <button class="btn-nav" id="btnAbsen">
+        <i class="fas fa-qrcode"></i> Absen QR
+      </button>
+      <button class="btn-nav" id="btnBeranda">
+        <i class="fas fa-home"></i> Beranda
+      </button>
+    </div>
+
+    <!-- Online Users -->
+    <div class="kotak-online">
+      <div class="online-title">
+        <i class="fas fa-circle" style="color: #00ff00; font-size: 10px;"></i>
+        Online Users
+      </div>
+      <div class="online-list" id="onlineList">
+        <div style="color: #aaa;">Memuat...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========== Cek autentikasi ==========
+    let currentUID = null;
+    let currentUserData = null;
+    
+    firebase.auth().onAuthStateChanged((user) => {
+      if (!user) {
+        window.location.href = 'index.html';
+        return;
+      }
+      currentUID = user.uid;
+      loadUserData();
+      updateOnlineStatus();
+      setupOnlineListener();
+    });
+    
+    // ========== Load Data User ==========
+    async function loadUserData() {
+      const snapshot = await firebase.database().ref('users/' + currentUID).once('value');
+      currentUserData = snapshot.val();
+      
+      if (currentUserData) {
+        document.getElementById('userNama').innerText = currentUserData.nama || 'Tidak diketahui';
+        document.getElementById('userDetail').innerHTML = `${currentUserData.usia || '?'} Tahun • Kelas ${currentUserData.kelas || '?'}`;
+        document.getElementById('usernameValue').innerText = currentUserData.nama || '-';
+        document.getElementById('roleValue').innerHTML = `<span style="background: #667eea; padding: 4px 12px; border-radius: 20px;">${currentUserData.role || 'Anggota'}</span>`;
+      }
+    }
+    
+    // ========== Online Users (Real-time) ==========
+    function updateOnlineStatus() {
+      const onlineRef = firebase.database().ref('online_users/' + currentUID);
+      onlineRef.set({
+        uid: currentUID,
+        nama: currentUserData?.nama || 'User',
+        lastSeen: firebase.database.ServerValue.TIMESTAMP
+      });
+      
+      // Hapus saat disconnect
+      onlineRef.onDisconnect().remove();
+    }
+    
+    function setupOnlineListener() {
+      const onlineListRef = firebase.database().ref('online_users');
+      onlineListRef.on('value', (snapshot) => {
+        const onlineUsers = [];
+        snapshot.forEach(child => {
+          const user = child.val();
+          if (user.uid !== currentUID) {
+            onlineUsers.push(user);
+          }
+        });
+        
+        const container = document.getElementById('onlineList');
+        if (onlineUsers.length === 0) {
+          container.innerHTML = '<div style="color: #aaa;">Tidak ada user lain online</div>';
+        } else {
+          container.innerHTML = onlineUsers.map(user => 
+            `<div class="online-badge"><i class="fas fa-user"></i> ${user.nama || 'User'}</div>`
+          ).join('');
+        }
+      });
+    }
+    
+    // ========== Tombol Navigasi ==========
+    document.getElementById('btnAbsen').addEventListener('click', () => {
+      window.location.href = 'absen.html';
+    });
+    
+    document.getElementById('btnBeranda').addEventListener('click', () => {
+      window.location.reload();
+    });
+    
+    // ========== Logout (optional, bisa ditambah) ==========
+    // setTimeout(() => {
+    //   firebase.auth().signOut();
+    // }, 3600000); // logout 1 jam
+  </script>
+</body>
+</html>

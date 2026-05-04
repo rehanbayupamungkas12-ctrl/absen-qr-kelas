@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Absen QR | Sekolah</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+  <!-- Library QR Scanner -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="firebase-config.js"></script>
+</head>
+<body>
+  <div class="absen-container">
+    <!-- Video looping sama -->
+    <video class="video-loop" autoplay loop muted playsinline>
+      <source src="https://h.top4top.io/m_36429ln1s1.mp4" type="video/mp4">
+    </video>
+
+    <!-- Area Kamera + Upload -->
+    <div class="kamera-area">
+      <div id="qr-reader" style="width: 100%;"></div>
+      <div id="qr-reader-results" style="display: none;"></div>
+      
+      <div class="upload-area">
+        <input type="file" id="qr-upload" accept="image/*" style="display: none;">
+        <button class="upload-btn" id="uploadBtn"><i class="fas fa-image"></i> Upload QR</button>
+        <button class="upload-btn" id="startCameraBtn"><i class="fas fa-camera"></i> Mulai Kamera</button>
+      </div>
+      <div id="scanResult" class="scan-result"></div>
+    </div>
+
+    <!-- Daftar Yang Sudah Absen -->
+    <div class="daftar-absen">
+      <h3 style="margin-bottom: 15px;"><i class="fas fa-check-circle"></i> Daftar Absen Hari Ini</h3>
+      <div id="absenList">
+        <div style="color: #aaa;">Memuat daftar absen...</div>
+      </div>
+    </div>
+
+    <!-- Tombol Kembali -->
+    <div class="tombol-group" style="margin-top: 20px;">
+      <button class="btn-nav" id="backToHome">
+        <i class="fas fa-arrow-left"></i> Kembali ke Beranda
+      </button>
+    </div>
+  </div>
+
+  <script>
+    let html5QrCode = null;
+    let currentUID = null;
+    let currentUserData = null;
+    let hariIni = new Date().toISOString().slice(0, 10);
+    
+    // ========== Cek Login ==========
+    firebase.auth().onAuthStateChanged(async (user) => {
+      if (!user) {
+        window.location.href = 'index.html';
+        return;
+      }
+      currentUID = user.uid;
+      
+      // Ambil data user
+      const snapshot = await firebase.database().ref('users/' + currentUID).once('value');
+      currentUserData = snapshot.val();
+      
+      loadAbsenList();
+      startCamera();
+    });
+    
+    // ========== Mulai Kamera ==========
+    async function startCamera() {
+      if (html5QrCode) {
+        try {
+          await html5QrCode.stop();
+        } catch(e) {}
+      }
+      
+      html5QrCode = new Html5Qrcode("qr-reader");
+      
+      try {
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          {
+            fps: 10,
+            qrbox: { width: 250, height: 250 }
+          },
+          (decodedText, decodedResult) => {
+            // QR terdeteksi
+            prosesAbsen(decodedText);
+          },
+          (errorMessage) => {
+            // Error scanning, ignore
+          }
+        );
+        document.getElementById('scanResult').innerHTML = '<i class="fas fa-camera"></i> Kamera aktif, arahkan ke QR Code...';
+      } catch (err) {
+        console.error(err);
+        document.getElementById('scanResult').innerHTML = '<i class="fas fa-exclamation-triangle"></i> Gagal akses kamera. Gunakan upload gambar!';
+      }
+    }
+    
+    // ========== Upload Gambar QR ==========
+    document.getElementById('uploadBtn').addEventListener('click', () => {
+      document.getElementById('qr-upload').click();
+    });
+    
+    document.getElementById('qr-upload').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        const imageData = event.target.result;
+        const qrScanner = new Html5Qrcode("qr-reader-results");
+        try {
+          const decodedText = await qrScanner.scanImage(imageData);
+          prosesAbsen(decodedText);
+        } catch (err) {
+          document.getElementById('scanResult').innerHTML = '<i class="fas fa-exclamation-triangle"></i> Tidak dapat membaca QR dari gambar!';
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+    
+    document.getElementById('startCameraBtn').addEventListener('click', () => {
+      startCamera();
+    });
+    
+    // ========== Proses Absen ==========
+    async function prosesAbsen(qrData) {
+      // QR Data berisi userID (contoh: "user_001")
+      const userId = qrData;
+      
+      // Cari user di database berdasarkan ID
+      const usersRef = firebase.database().ref('users');
+      let targetUID = null;
+      let targetUserData = null;
+      
+      const snapshot = await usersRef.once('value');
+      snapshot.forEach(child => {
+        const user = child.val();
+        if (user.id === userId) {
+          targetUID = child.key;
+          targetUserData = user;
+        }
+      });
+      
+      if (!targetUID || !targetUserData) {
+        document.getElementById('scanResult').innerHTML = '<i class="fas fa-times-circle"></i> QR tidak dikenali! Bukan siswa terdaftar.';
+        setTimeout(() => {
+          document.getElementById('scanResult').innerHTML = '';
+        }, 2000);
+        return;
+      }
+      
+      // Cek apakah sudah absen hari ini
+      const absenRef = firebase.database().ref(`absen/${hariIni}/${targetUID}`);
+      const absenSnapshot = await absenRef.once('value');
+      
+      if (absenSnapshot.exists()) {
+        document.getElementById('scanResult').innerHTML = `<i class="fas fa-info-circle"></i> ${targetUserData.nama} sudah absen pada ${absenSnapshot.val().waktu}`;
+        setTimeout(() => {
+          document.getElementById('scanResult').innerHTML = '';
+        }, 2000);
+        return;
+      }
+      
+      // Simpan absen
+      const sekarang = new Date();
+      const waktuStr = sekarang.toLocaleTimeString('id-ID');
+      
+      await absenRef.set({
+        uid: targetUID,
+        nama: targetUserData.nama,
+        kelas: targetUserData.kelas,
+        waktu: waktuStr,
+        timestamp: Date.now()
+      });
+      
+      document.getElementById('scanResult').innerHTML = `<i class="fas fa-check-circle"></i> ✅ ${targetUserData.nama} berhasil absen pada ${waktuStr}!`;
+      setTimeout(() => {
+        document.getElementById('scanResult').innerHTML = '';
+      }, 3000);
+      
+      // Refresh daftar absen
+      loadAbsenList();
+    }
+    
+    // ========== Load Daftar Absen ==========
+    async function loadAbsenList() {
+      const absenRef = firebase.database().ref(`absen/${hariIni}`);
+      const snapshot = await absenRef.once('value');
+      
+      const absenList = [];
+      snapshot.forEach(child => {
+        absenList.push(child.val());
+      });
+      
+      // Urutkan berdasarkan waktu
+      absenList.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+      
+      const container = document.getElementById('absenList');
+      if (absenList.length === 0) {
+        container.innerHTML = '<div style="color: #aaa; text-align: center; padding: 20px;">✨ Belum ada yang absen hari ini</div>';
+        return;
+      }
+      
+      container.innerHTML = absenList.map(absen => `
+        <div class="absen-item">
+          <div>
+            <div class="absen-nama">${absen.nama || 'Unknown'}</div>
+            <div style="font-size: 12px; color: #aaa;">Kelas ${absen.kelas || '?'}</div>
+          </div>
+          <div class="absen-waktu">
+            <i class="far fa-clock"></i> ${absen.waktu || '-'}
+          </div>
+        </div>
+      `).join('');
+    }
+    
+    // ========== Tombol Kembali ==========
+    document.getElementById('backToHome').addEventListener('click', () => {
+      window.location.href = 'beranda.html';
+    });
+    
+    // Refresh daftar absen setiap 5 detik
+    setInterval(() => {
+      if (currentUID) loadAbsenList();
+    }, 5000);
+  </script>
+</body>
+</html>

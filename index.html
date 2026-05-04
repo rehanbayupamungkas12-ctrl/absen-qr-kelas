@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Login | Absen Sekolah</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+  <script src="firebase-config.js"></script>
+</head>
+<body>
+  <!-- Halaman Login -->
+  <div id="loginPage" class="login-container">
+    <div class="login-card">
+      <div class="avatar-bounce">
+        <i class="fas fa-user-graduate"></i>
+      </div>
+      <h2>ABSEN SISWA</h2>
+      <h3 style="margin-bottom: 20px; font-size: 14px; color: #aaa;">SMP Negeri 186</h3>
+      
+      <div class="input-group">
+        <label><i class="fas fa-envelope"></i> Email</label>
+        <input type="email" id="loginEmail" placeholder="email@sekolah.com">
+      </div>
+      
+      <div class="input-group">
+        <label><i class="fas fa-lock"></i> Password</label>
+        <input type="password" id="loginPassword" placeholder="Password">
+      </div>
+      
+      <button class="btn-login" id="loginBtn">
+        <i class="fas fa-sign-in-alt"></i> Login
+      </button>
+      <div id="loginError" class="error-msg"></div>
+    </div>
+  </div>
+
+  <!-- Halaman Transisi Video (Awalnya tersembunyi) -->
+  <div id="transisiPage" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: black; z-index: 2000;">
+    <video id="transisiVideo" class="transisi-video" autoplay muted playsinline></video>
+  </div>
+
+  <script>
+    // ========== Cek status login ==========
+    firebase.auth().onAuthStateChanged((user) => {
+      if (user) {
+        // User sudah login, cek apakah perlu video transisi
+        const alreadyShown = sessionStorage.getItem('videoShown');
+        if (!alreadyShown) {
+          // Tampilkan video transisi
+          showTransisiVideo(user);
+        } else {
+          window.location.href = 'beranda.html';
+        }
+      }
+    });
+
+    // ========== Fungsi Login ==========
+    document.getElementById('loginBtn').addEventListener('click', async () => {
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const errorDiv = document.getElementById('loginError');
+      
+      if (!email || !password) {
+        errorDiv.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Email dan password wajib diisi!';
+        return;
+      }
+      
+      try {
+        const userCredential = await firebase.auth().signInWithEmailAndPassword(email, password);
+        const user = userCredential.user;
+        
+        // Ambil data user dari database
+        const snapshot = await firebase.database().ref('users/' + user.uid).once('value');
+        const userData = snapshot.val();
+        
+        if (userData) {
+          // Simpan data user ke sessionStorage
+          sessionStorage.setItem('userData', JSON.stringify(userData));
+          sessionStorage.setItem('userUID', user.uid);
+          
+          // Tampilkan video transisi
+          showTransisiVideo(user);
+        } else {
+          errorDiv.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Data user tidak ditemukan!';
+        }
+      } catch (error) {
+        console.error(error);
+        if (error.code === 'auth/user-not-found') {
+          errorDiv.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Email tidak terdaftar!';
+        } else if (error.code === 'auth/wrong-password') {
+          errorDiv.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Password salah!';
+        } else {
+          errorDiv.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Login gagal: ' + error.message;
+        }
+      }
+    });
+
+    // ========== Fungsi Show Video Transisi ==========
+    function showTransisiVideo(user) {
+      const transisiPage = document.getElementById('transisiPage');
+      const transisiVideo = document.getElementById('transisiVideo');
+      
+      // GANTI LINK VIDEO DISINI! (Google Drive raw link)
+      // Cara dapat link: upload ke drive, dapatkan file ID, lalu pakai format:
+      // https://drive.google.com/uc?export=download&id=FILE_ID_ANDA
+      const videoUrl = "https://h.top4top.io/m_36429ln1s1.mp4";
+      
+      transisiPage.style.display = 'flex';
+      transisiVideo.src = videoUrl;
+      transisiVideo.load();
+      transisiVideo.play();
+      
+      // Saat video selesai
+      transisiVideo.onended = () => {
+        // Efek zoom
+        transisiPage.classList.add('zoom-out');
+        
+        setTimeout(() => {
+          transisiPage.style.display = 'none';
+          transisiPage.classList.remove('zoom-out');
+          sessionStorage.setItem('videoShown', 'true');
+          window.location.href = 'beranda.html';
+        }, 500);
+      };
+      
+      // Fallback kalau video error/gagal load
+      transisiVideo.onerror = () => {
+        console.log('Video gagal dimuat, langsung ke beranda');
+        sessionStorage.setItem('videoShown', 'true');
+        window.location.href = 'beranda.html';
+      };
+    }
+    
+    // ========== Enter untuk login ==========
+    document.getElementById('loginPassword').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        document.getElementById('loginBtn').click();
+      }
+    });
+  </script>
+</body>
+</html>

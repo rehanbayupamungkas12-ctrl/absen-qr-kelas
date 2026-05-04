@@ -1,0 +1,421 @@
+/* ========== RESET & BASE ========== */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+  background: radial-gradient(circle at 20% 30%, #0e0a1f, #020007);
+  min-height: 100vh;
+  color: #f0eef7;
+  overflow-x: hidden;
+}
+
+/* ========== ANIMASI ========== */
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-20px); }
+}
+
+@keyframes fadeInScale {
+  0% { opacity: 0; transform: scale(0.9); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes zoomOutIn {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.5); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* ========== LOGIN PAGE ========== */
+.login-container {
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: radial-gradient(circle at 20% 30%, #0e0a1f, #020007);
+}
+
+/* Kotak login TEMBUS PANDANG (transparan) seperti gambar */
+.login-card {
+  position: relative;
+  background: rgba(20, 12, 36, 0.5);
+  backdrop-filter: blur(12px);
+  padding: 40px 30px;
+  border-radius: 2rem;
+  width: 90%;
+  max-width: 400px;
+  text-align: center;
+  box-shadow: 0 25px 35px -12px rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(168, 85, 247, 0.3);
+  animation: fadeInScale 0.5s ease;
+}
+
+/* Foto bulat dengan warna ungu metalik (sama kaya project sebelumnya) */
+.avatar-bounce {
+  width: 100px;
+  height: 100px;
+  margin: 0 auto 20px;
+  background: linear-gradient(135deg, #7c3aed, #a855f7);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: bounce 0.8s ease infinite;
+  overflow: hidden;
+  box-shadow: 0 0 30px rgba(168, 85, 247, 0.6);
+}
+
+.avatar-bounce i {
+  font-size: 50px;
+  color: white;
+  text-shadow: 0 0 10px #a855f7;
+}
+
+.login-card h2 {
+  margin-bottom: 10px;
+  background: linear-gradient(135deg, #c084fc, #a855f7);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  font-size: 28px;
+}
+
+.login-card h3 {
+  margin-bottom: 25px;
+  font-size: 14px;
+  color: #c084fc;
+}
+
+.input-group {
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.input-group label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: #d8b4fe;
+}
+
+.input-group input {
+  width: 100%;
+  padding: 12px 15px;
+  border: none;
+  border-radius: 1rem;
+  background: rgba(14, 9, 34, 0.7);
+  color: white;
+  font-size: 16px;
+  border: 1px solid rgba(168, 85, 247, 0.4);
+  transition: 0.2s;
+}
+
+.input-group input:focus {
+  outline: none;
+  border-color: #c084fc;
+  box-shadow: 0 0 12px rgba(168, 85, 247, 0.4);
+}
+
+.btn-login {
+  width: 100%;
+  padding: 12px;
+  background: linear-gradient(105deg, #7c3aed, #a855f7);
+  border: none;
+  border-radius: 40px;
+  color: white;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s;
+  box-shadow: 0 12px 22px -8px rgba(126, 34, 206, 0.7);
+}
+
+.btn-login:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 20px 28px -8px #7e22ce;
+}
+
+.error-msg {
+  color: #ff8888;
+  margin-top: 15px;
+  font-size: 14px;
+}
+
+/* ========== VIDEO TRANSISI ========== */
+.transisi-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: black;
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.transisi-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.zoom-out {
+  animation: zoomOutIn 0.5s ease forwards;
+}
+
+/* ========== BERANDA PAGE ========== */
+.beranda-container {
+  width: 100%;
+  min-height: 100vh;
+  background: radial-gradient(circle at 20% 30%, #0e0a1f, #020007);
+  padding: 20px;
+}
+
+.kotak-utama {
+  background: rgba(20, 12, 36, 0.6);
+  backdrop-filter: blur(8px);
+  border-radius: 2rem;
+  padding: 20px;
+  margin-bottom: 20px;
+  border: 1px solid rgba(168, 85, 247, 0.3);
+  box-shadow: 0 25px 35px -12px rgba(0, 0, 0, 0.5);
+}
+
+.profile-row {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 15px;
+}
+
+.foto-profil {
+  width: 60px;
+  height: 60px;
+  background: linear-gradient(135deg, #7c3aed, #a855f7);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: 0 0 15px rgba(168, 85, 247, 0.5);
+}
+
+.foto-profil i {
+  font-size: 30px;
+  color: white;
+}
+
+.info-profile h3 {
+  font-size: 18px;
+  margin-bottom: 5px;
+  color: #f0eef7;
+}
+
+.info-profile p {
+  font-size: 14px;
+  color: #c084fc;
+}
+
+.nama-sekolah {
+  font-size: 28px;
+  font-weight: bold;
+  text-align: center;
+  margin-top: 15px;
+  letter-spacing: 2px;
+  background: linear-gradient(135deg, #c084fc, #a855f7);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+.video-loop {
+  width: 100%;
+  border-radius: 1.5rem;
+  margin: 15px 0;
+  pointer-events: none;
+  border: 1px solid rgba(168, 85, 247, 0.3);
+  box-shadow: 0 0 20px rgba(0,0,0,0.3);
+}
+
+.kotak-role {
+  background: rgba(20, 12, 36, 0.6);
+  backdrop-filter: blur(8px);
+  border-radius: 2rem;
+  padding: 20px;
+  margin-bottom: 20px;
+  border: 1px solid rgba(168, 85, 247, 0.3);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.role-item {
+  text-align: center;
+}
+
+.role-item .label {
+  font-size: 12px;
+  color: #b77cff;
+}
+
+.role-item .value {
+  font-size: 18px;
+  font-weight: bold;
+  margin-top: 5px;
+  color: #e9d5ff;
+}
+
+.tombol-group {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.btn-nav {
+  flex: 1;
+  padding: 12px;
+  background: linear-gradient(105deg, #7c3aed, #a855f7);
+  border: none;
+  border-radius: 40px;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+  display: inline-block;
+  box-shadow: 0 12px 22px -8px rgba(126, 34, 206, 0.5);
+  transition: 0.2s;
+}
+
+.btn-nav:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 15px 25px -8px #7e22ce;
+}
+
+.kotak-online {
+  background: rgba(20, 12, 36, 0.6);
+  backdrop-filter: blur(8px);
+  border-radius: 2rem;
+  padding: 20px;
+  border: 1px solid rgba(168, 85, 247, 0.3);
+}
+
+.online-title {
+  font-size: 16px;
+  margin-bottom: 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #c084fc;
+}
+
+.online-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.online-badge {
+  background: rgba(168, 85, 247, 0.15);
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 14px;
+  border: 1px solid rgba(168, 85, 247, 0.3);
+  color: #d8b4fe;
+}
+
+/* ========== ABSEN PAGE ========== */
+.absen-container {
+  width: 100%;
+  min-height: 100vh;
+  background: radial-gradient(circle at 20% 30%, #0e0a1f, #020007);
+  padding: 20px;
+}
+
+.kamera-area {
+  background: rgba(20, 12, 36, 0.6);
+  backdrop-filter: blur(8px);
+  border-radius: 2rem;
+  padding: 20px;
+  margin-bottom: 20px;
+  border: 1px solid rgba(168, 85, 247, 0.3);
+}
+
+#qr-reader {
+  width: 100%;
+  border-radius: 1rem;
+  overflow: hidden;
+}
+
+.upload-area {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.upload-btn {
+  flex: 1;
+  padding: 10px;
+  background: rgba(126, 34, 206, 0.5);
+  border: 1px solid rgba(168, 85, 247, 0.4);
+  border-radius: 40px;
+  color: white;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.upload-btn:hover {
+  background: #7c3aed;
+}
+
+.scan-result {
+  margin-top: 15px;
+  padding: 10px;
+  background: rgba(168, 85, 247, 0.1);
+  border-radius: 1rem;
+  font-size: 14px;
+  color: #c084fc;
+  text-align: center;
+}
+
+.daftar-absen {
+  background: rgba(20, 12, 36, 0.6);
+  backdrop-filter: blur(8px);
+  border-radius: 2rem;
+  padding: 20px;
+  border: 1px solid rgba(168, 85, 247, 0.3);
+}
+
+.daftar-absen h3 {
+  color: #c084fc;
+  margin-bottom: 15px;
+}
+
+.absen-item {
+  background: rgba(168, 85, 247, 0.05);
+  padding: 10px;
+  border-radius: 1rem;
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-left: 3px solid #a855f7;
+}
+
+.absen-nama {
+  font-weight: bold;
+  color: #e9d5ff;
+}
+
+.absen-waktu {
+  font-size: 12px;
+  color: #b77cff;
+}
