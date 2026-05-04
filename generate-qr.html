@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generate QR Code Siswa</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <script src="firebase-config.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 20% 30%, #0e0a1f, #020007);
+      color: white;
+      padding: 20px;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+      background: linear-gradient(135deg, #c084fc, #a855f7);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+    }
+    .student-card {
+      background: rgba(20, 12, 36, 0.7);
+      backdrop-filter: blur(8px);
+      border-radius: 15px;
+      padding: 20px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+      border: 1px solid rgba(168, 85, 247, 0.3);
+    }
+    .student-info {
+      flex: 1;
+    }
+    .student-name {
+      font-size: 18px;
+      font-weight: bold;
+      color: #e9d5ff;
+    }
+    .student-detail {
+      font-size: 14px;
+      color: #b77cff;
+      margin-top: 5px;
+    }
+    .qrcode-container {
+      text-align: center;
+    }
+    .qrcode-img {
+      background: white;
+      padding: 10px;
+      border-radius: 10px;
+      width: 100px;
+      height: 100px;
+    }
+    .btn-download {
+      background: linear-gradient(105deg, #7c3aed, #a855f7);
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      color: white;
+      cursor: pointer;
+      margin-top: 10px;
+      font-size: 12px;
+      transition: 0.2s;
+    }
+    .btn-download:hover {
+      transform: translateY(-2px);
+    }
+    .loading {
+      text-align: center;
+      padding: 50px;
+      color: #b77cff;
+    }
+    .print-all {
+      background: linear-gradient(135deg, #7c3aed, #a855f7);
+      border: none;
+      padding: 15px 30px;
+      border-radius: 40px;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-bottom: 30px;
+      width: 100%;
+      transition: 0.2s;
+    }
+    .print-all:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 15px rgba(168, 85, 247, 0.5);
+    }
+    @media print {
+      .print-all, .btn-download, h1 {
+        display: none;
+      }
+      .student-card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      body {
+        background: white;
+      }
+      .student-card {
+        background: #f0f0f0;
+        color: black;
+      }
+      .student-detail {
+        color: #333;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1><i class="fas fa-qrcode"></i> Generate QR Code Absen Siswa</h1>
+    <button class="print-all" onclick="window.print()">
+      <i class="fas fa-print"></i> Cetak Semua QR Code
+    </button>
+    <div id="studentList" class="loading">
+      <i class="fas fa-spinner fa-pulse"></i> Memuat data siswa...
+    </div>
+  </div>
+
+  <script>
+    async function loadStudents() {
+      const container = document.getElementById('studentList');
+      container.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-pulse"></i> Memuat data siswa...</div>';
+      
+      try {
+        // Cek apakah Firebase sudah siap
+        if (typeof firebase === 'undefined') {
+          container.innerHTML = '<div class="loading">❌ Firebase tidak terload! Cek koneksi internet.</div>';
+          return;
+        }
+        
+        const snapshot = await firebase.database().ref('users').once('value');
+        const students = [];
+        
+        snapshot.forEach(child => {
+          const user = child.val();
+          students.push({
+            uid: child.key,
+            id: user.id,
+            nama: user.nama,
+            kelas: user.kelas,
+            role: user.role
+          });
+        });
+        
+        if (students.length === 0) {
+          container.innerHTML = '<div class="loading">⚠️ Belum ada data siswa. Jalankan setupDataAwal() dulu!</div>';
+          return;
+        }
+        
+        container.innerHTML = '';
+        
+        for (const student of students) {
+          const qrData = student.id; // "user_001", "user_002", dll
+          
+          // Generate QR Code
+          const qrCanvas = document.createElement('canvas');
+          await QRCode.toCanvas(qrCanvas, qrData, {
+            width: 100,
+            margin: 1,
+            color: { dark: '#000000', light: '#ffffff' }
+          });
+          
+          const qrImage = qrCanvas.toDataURL();
+          
+          const card = document.createElement('div');
+          card.className = 'student-card';
+          card.innerHTML = `
+            <div class="student-info">
+              <div class="student-name"><i class="fas fa-user-graduate"></i> ${student.nama}</div>
+              <div class="student-detail">
+                <i class="fas fa-id-card"></i> ID: ${student.id}<br>
+                <i class="fas fa-users"></i> Kelas: ${student.kelas}<br>
+                <i class="fas fa-tag"></i> Role: ${student.role}
+              </div>
+            </div>
+            <div class="qrcode-container">
+              <img src="${qrImage}" class="qrcode-img" alt="QR Code">
+              <button class="btn-download" data-id="${student.id}" data-nama="${student.nama}">
+                <i class="fas fa-download"></i> Download
+              </button>
+            </div>
+          `;
+          
+          container.appendChild(card);
+        }
+        
+        // Event listener untuk tombol download
+        document.querySelectorAll('.btn-download').forEach(btn => {
+          btn.addEventListener('click', async (e) => {
+            const id = btn.getAttribute('data-id');
+            const nama = btn.getAttribute('data-nama');
+            const canvas = document.createElement('canvas');
+            await QRCode.toCanvas(canvas, id, { width: 300, margin: 2 });
+            const link = document.createElement('a');
+            link.download = `QR_${nama}_${id}.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+          });
+        });
+        
+      } catch (error) {
+        console.error(error);
+        container.innerHTML = '<div class="loading">❌ Gagal memuat data: ' + error.message + '</div>';
+      }
+    }
+    
+    // Jalankan saat halaman selesai loading
+    document.addEventListener('DOMContentLoaded', loadStudents);
+  </script>
+</body>
+</html>
